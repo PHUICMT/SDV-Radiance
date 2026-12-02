@@ -191,7 +191,8 @@ def main():
     else:
         plan = [(int(a), cat) for a in args if a.isdigit()]
 
-    have = installed_ids()
+    # --force fetches a newer copy of a mod that is already installed (it lands in its own folder).
+    have = set() if "--force" in sys.argv else installed_ids()
     todo = [(i, f) for i, f in plan if i not in have]
     print(f"{len(plan)} requested · {len(plan)-len(todo)} already installed · {len(todo)} to fetch")
     for f in sorted({f for _, f in todo}):

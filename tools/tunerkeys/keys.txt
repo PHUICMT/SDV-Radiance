@@ -187,3 +187,5 @@ tuner.section.waterpaths
 tuner.waterpaths
 tuner.waterreflectplayer
 tuner.bloomwideglowlamps
+tuner.treeshadowcrown
+tuner.carriedlikegame

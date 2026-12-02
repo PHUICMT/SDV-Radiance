@@ -3987,6 +3987,7 @@ namespace SDVRadiance
             Slider("tuner.goldenhour", 0f, 1f, () => _config.GoldenHourStrength, value => _config.GoldenHourStrength = value, "help.goldenhour");
             Slider("tuner.sunseason", 0f, 1f, () => _config.SunSeasonStrength, value => _config.SunSeasonStrength = value, "help.sunseason");
             Compass("tuner.shadowsunbearing", () => _config.ShadowSunBearing, value => _config.ShadowSunBearing = value, "help.shadowsunbearing");
+            Toggle("tuner.treeshadowcrown", () => _config.TreeShadowCrownTowardCamera, value => _config.TreeShadowCrownTowardCamera = value, "help.treeshadowcrown");
             Toggle("tuner.shadowsunpathmirrored", () => _config.ShadowSunPathMirrored, value => _config.ShadowSunPathMirrored = value, "help.shadowsunpathmirrored");
             Compass("tuner.sunlightbearing", () => _config.SunlightBearing, value => _config.SunlightBearing = value, "help.sunlightbearing");
             Slider("tuner.shadowtint", 0f, 1f, () => _config.ShadowTint, value => _config.ShadowTint = value, "help.shadowtint");
@@ -4134,6 +4135,7 @@ namespace SDVRadiance
             Slider("tuner.floodshadow", 0f, 1f, () => _config.FloodShadowStrength, value => _config.FloodShadowStrength = value, "help.floodshadow");
             Slider("tuner.colourbleed", 0f, 1f, () => _config.FloodColourBleed, value => _config.FloodColourBleed = value, "help.colourbleed");
             Toggle("tuner.carriedbounce", () => _config.FloodCarriedLightsBounce, value => _config.FloodCarriedLightsBounce = value, "help.carriedbounce");
+            Toggle("tuner.carriedlikegame", () => _config.CarriedLightsLikeTheGame, value => _config.CarriedLightsLikeTheGame = value, "help.carriedlikegame");
             Toggle("tuner.relief", () => _config.SpriteReliefEnabled, value => _config.SpriteReliefEnabled = value, "help.relief");
             Toggle("tuner.reliefhalfres", () => _config.SpriteReliefHalfResolution, value => _config.SpriteReliefHalfResolution = value, "help.reliefhalfres",
                 () => _config.LightingEnabled && _config.FloodLightingEnabled && _config.SpriteReliefEnabled);

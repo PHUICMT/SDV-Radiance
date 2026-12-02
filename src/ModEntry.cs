@@ -442,6 +442,7 @@ namespace SDVRadiance
             HarmonyPatcher.LampGlowFromBulb = modOn && _config.LampLightFromBulb;
             LocalSky.YieldToWeatherMods = modOn && _config.SunYieldsToWeatherMods;
             ShadowRenderer.LampLightFromBulb = modOn && _config.LampLightFromBulb;
+            FloodLightmap.CarriedLightsLeftToTheGame = modOn && _config.CarriedLightsLikeTheGame;
             ShadowRenderer.FarmerFeetRaise = 4f * _config.ShadowPlayerFeetRaise;
             WaterDrawHook.Enabled = modOn && (_config.WaterEnabled || _config.WaterReflection);
             // Also read by the window reflection, for glass on art a location draws for itself (the bus).
@@ -973,12 +974,32 @@ namespace SDVRadiance
                                          * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         }
 
+        /// <summary>QuickSave (Save Midday) loads its quick save on F7, which is also this mod's
+        /// on/off key out of the box: loading a quick save switched Radiance off, and loading it
+        /// again switched it back on (reported by HoangTuDaa18). While QuickSave is installed and
+        /// the key here is still the default F7, the key is left to QuickSave; a key the player
+        /// chose for us is always ours.</summary>
+        private bool ToggleKeyBelongsToQuickSave()
+        {
+            if (_quickSaveInstalled == null)
+            {
+                _quickSaveInstalled = Helper.ModRegistry.IsLoaded("DLX.QuickSave");
+                if (_quickSaveInstalled == true && IsDefaultToggleKey())
+                    Monitor.Log("QuickSave loads its quick save with F7, the same key that switches Radiance on and off. "
+                        + "F7 is left to QuickSave; choose another key for Radiance under ToggleKey in config.json "
+                        + "if you want one.", LogLevel.Info);
+            }
+            return _quickSaveInstalled == true && IsDefaultToggleKey();
+        }
+        private bool? _quickSaveInstalled;
+        private bool IsDefaultToggleKey() => _config.ToggleKey.ToString() == new StardewModdingAPI.Utilities.KeybindList(SButton.F7).ToString();
+
         private void OnButtonsChanged(object? sender, ButtonsChangedEventArgs e)
         {
             if (!Context.IsWorldReady)
                 return;
 
-            if (_config.ToggleKey.JustPressed())
+            if (_config.ToggleKey.JustPressed() && !ToggleKeyBelongsToQuickSave())
             {
                 _config.Enabled = !_config.Enabled;
                 HarmonyPatcher.ForceBufferDraw = EffectsActive;

@@ -573,6 +573,8 @@ namespace SDVRadiance
                     // and in the shadows it casts, both of which are per-frame and free.
                     float intensity = MathHelper.Clamp(0.55f + 0.30f * lightSource.radius.Value, 0.6f, 1.7f) * (scene.Outdoors ? 1.25f : 0.5f);
                     // A carried light's share of the bounce, per the setting (faded, never stepped).
+                    if (CarriedLightsLeftToTheGame && IsPlayersOwnCarriedLight(lightSource))
+                        continue;
                     if (IsCarriedLight(pair.Key, lightSource))
                     {
                         if (CarriedLightScale <= 0.004f)
@@ -1015,6 +1017,13 @@ namespace SDVRadiance
 
         /// <summary>A light that moves with someone: the game files it with the player it belongs
         /// to (rings and held torches), or it is a flying companion's (see ShadowRenderer).</summary>
+        /// <summary>ModConfig.CarriedLightsLikeTheGame, set each frame: the player's own carried
+        /// lights take no pool and no bounce from this mod, only the game's round glow.</summary>
+        internal static bool CarriedLightsLeftToTheGame;
+
+        /// <summary>A light the PLAYER carries (a ring, a torch in hand), not a companion's.</summary>
+        internal static bool IsPlayersOwnCarriedLight(LightSource lightSource) => lightSource.PlayerID != 0L;
+
         internal static bool IsCarriedLight(string key, LightSource lightSource)
             => lightSource.PlayerID != 0L || ShadowRenderer.IsCompanionLight(key);
 

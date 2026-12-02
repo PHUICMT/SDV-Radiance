@@ -67,12 +67,38 @@ namespace SDVRadiance
         /// <param name="spriteRotation">How far the game is turning this sprite about its feet
         /// right now, in SpriteBatch's sense: a shaken tree. Composed into the lay-down, so the
         /// shadow sways with the tree and re-bakes while it does; zero for everything that stands still.</param>
+        /// <summary>The lay-down for these inputs, worked out once and handed back while they repeat:
+        /// every grass tuft and crop of a frame shares the sun, so all but the first of a run of
+        /// them would have taken the same two sines and cosines again.</summary>
+        private ShadowProjection ProjectionFor(ShadowGeometry geometry, float rotation, float stretch, float foreshortening, float spriteRotation)
+        {
+            if (_lastProjectionValid && geometry == _lastProjectionGeometry && rotation == _lastProjectionRotation
+                && stretch == _lastProjectionStretch && foreshortening == _lastProjectionForeshortening && spriteRotation == _lastProjectionSpriteRotation)
+                return _lastProjection;
+            _lastProjection = (geometry == ShadowGeometry.Card
+                ? ShadowProjection.ForCard(rotation, stretch)
+                : ShadowProjection.ForSolid(rotation, stretch, foreshortening))
+                .Rotated(spriteRotation);
+            _lastProjectionGeometry = geometry;
+            _lastProjectionRotation = rotation;
+            _lastProjectionStretch = stretch;
+            _lastProjectionForeshortening = foreshortening;
+            _lastProjectionSpriteRotation = spriteRotation;
+            _lastProjectionValid = true;
+            return _lastProjection;
+        }
+        private ShadowProjection _lastProjection;
+        private bool _lastProjectionValid;
+        private ShadowGeometry _lastProjectionGeometry;
+        private float _lastProjectionRotation, _lastProjectionStretch, _lastProjectionForeshortening, _lastProjectionSpriteRotation;
+
         private void EmitObject(SpriteBatch spriteBatch, Texture2D texture, Rectangle sourceRect, Vector2 feet,
             Vector2 baseOrigin, float alpha, float rotation, float stretch, float depth, float blur,
             float headFade = HeadFade, SpriteEffects effects = SpriteEffects.None,
             ShadowGeometry geometry = ShadowGeometry.Solid, float? groundAnchorWorldY = null,
             Color? shadowColor = null, bool contactPool = true, float fadeShareFromFeet = 1f,
-            float? groundForeshortening = null, float spriteRotation = 0f, float groundedBodyWidth = 0f, float casterScale = 1f)
+            float? groundForeshortening = null, float spriteRotation = 0f, float groundedBodyWidth = 0f, float casterScale = 1f,
+            float drawSway = 0f)
         {
             // A shaken caster bakes under a key of its own. Trees of one kind share one bake, and
             // the shake is one tree's: baked into the shared entry, the shaken lean was asked back
@@ -85,10 +111,7 @@ namespace SDVRadiance
             // foreshortened the way the ground is. The tip of a column of any height lands in the
             // same place under both, so the two never disagree about where the sun is. See
             // ShadowProjection for the geometry and why a solid's width has to lie down.
-            ShadowProjection projection = (geometry == ShadowGeometry.Card
-                ? ShadowProjection.ForCard(rotation, stretch)
-                : ShadowProjection.ForSolid(rotation, stretch, groundForeshortening ?? _groundForeshortening))
-                .Rotated(spriteRotation);
+            ShadowProjection projection = ProjectionFor(geometry, rotation, stretch, groundForeshortening ?? _groundForeshortening, spriteRotation);
             if (_isBakingObjects)
             {
                 // A whole-map walk stops baking at the cap: past it every bake would only evict
@@ -97,7 +120,10 @@ namespace SDVRadiance
                     return;
                 if (_objectGraphicsDevice != null && !_bakedObjectCache.ContainsKey(key)
                     && BakeObjectSprite(_objectGraphicsDevice, texture, sourceRect, baseOrigin, effects, projection, blur, out RenderTarget2D renderTarget, out Vector2 feetInRenderTarget, fadeShareFromFeet: fadeShareFromFeet))
+                {
                     _bakedObjectCache[key] = NewObjectBake(_objectGraphicsDevice, renderTarget, feetInRenderTarget, projection, blur);
+                    _bakedObjectCache[key].BakedFadeShare = fadeShareFromFeet;
+                }
                 return;
             }
             // The contact pool stays on the real feet; only the cast shadow tucks under the base.
@@ -105,6 +131,9 @@ namespace SDVRadiance
             feet += RootTuckUnderBase(projection, blur);
             if (_bakedObjectCache.TryGetValue(key, out SpriteBake? bakedEntry))
             {
+                // Asked once a tick per bake: a meadow is nine hundred tufts drawn from a handful of
+                // bakes, and the answer for the second tuft of a kind is the first one's.
+                bool driftCheckedThisTick = bakedEntry.LastUsedTick == SharedTicks.Now;
                 bakedEntry.LastUsedTick = SharedTicks.Now;
                 // The lean is in the PIXELS, so the sun walking across the sky makes every bake
                 // gradually wrong. That used to be answered by throwing the whole cache away
@@ -115,10 +144,11 @@ namespace SDVRadiance
                 // sun asks for now, in screen pixels. A tall tree earns a re-bake every second or
                 // so and a small crop goes minutes without one, which is both correct and an order
                 // of magnitude less work than the old sweep.
-                if ((projection.Drift(bakedEntry.BakedProjection, sourceRect.Width, sourceRect.Height) * 4f > ShearRefreshPixels
+                if (!driftCheckedThisTick && (projection.Drift(bakedEntry.BakedProjection, sourceRect.Width, sourceRect.Height) * 4f > ShearRefreshPixels
                         || Math.Abs(blur - bakedEntry.BakedBlur) > 0.3f
                         || bakedEntry.BakedContactHardness != ContactHardnessNow || bakedEntry.BakedDepth != BakeDepthNow
-                        || bakedEntry.BakedPenumbraStretch != PenumbraStretchNow)
+                        || bakedEntry.BakedPenumbraStretch != PenumbraStretchNow
+                        || Math.Abs(bakedEntry.BakedFadeShare - fadeShareFromFeet) > 0.02f)
                     && _objectBakeQueue.Count < ObjectBakeQueueCap)
                     _objectBakeQueue[key] = new ObjectBakeRequest { BaseOrigin = baseOrigin, Projection = projection, Blur = blur, FadeShareFromFeet = fadeShareFromFeet };
                 FrameCost.Count(FrameCost.Counter.ShadowSprites);
@@ -143,10 +173,10 @@ namespace SDVRadiance
                 // walks the wall test along the shadow and lands the building rule where the
                 // shadow's axis crosses each row, rather than straight up from the feet.
                 if (groundAnchorWorldY is float bakedAnchor)
-                    DrawSoftGrounded(spriteBatch, Taps9, bakedEntry.Rt, content, feet, shadowColor ?? ShadowInk, alpha, 0f,
+                    DrawSoftGrounded(spriteBatch, Taps9, bakedEntry.Rt, content, feet, shadowColor ?? ShadowInk, alpha, drawSway,
                         bakedOrigin, new Vector2(unbake, unbake), bakedAnchor, SpriteEffects.None, 0f, laidDownLean: rotation);
                 else
-                    DrawSoftGrounded(spriteBatch, Taps9, bakedEntry.Rt, content, feet, shadowColor ?? ShadowInk, alpha, 0f,
+                    DrawSoftGrounded(spriteBatch, Taps9, bakedEntry.Rt, content, feet, shadowColor ?? ShadowInk, alpha, drawSway,
                         bakedOrigin, new Vector2(unbake, unbake), depth, SpriteEffects.None, 0f,
                         anchorIsSortDepth: true);
             }
@@ -369,7 +399,10 @@ namespace SDVRadiance
                 if (_bakedObjectCache.ContainsKey(key))
                     continue;
                 if (BakeRequest(graphicsDevice, key, request, null, out RenderTarget2D renderTarget, out Vector2 feetInRenderTarget))
+                {
                     _bakedObjectCache[key] = NewObjectBake(graphicsDevice, renderTarget, feetInRenderTarget, request.Projection, request.Blur);
+                    _bakedObjectCache[key].BakedFadeShare = request.FadeShareFromFeet;
+                }
             }
 
             // Then the leans the sun has moved off, re-rendered into the slot each entry already
@@ -385,6 +418,7 @@ namespace SDVRadiance
                 if (!_bakedObjectCache.TryGetValue(key, out SpriteBake? stale)
                     || (stale.BakedBlur == request.Blur && stale.BakedContactHardness == ContactHardnessNow && stale.BakedDepth == BakeDepthNow
                         && stale.BakedPenumbraStretch == PenumbraStretchNow
+                        && Math.Abs(stale.BakedFadeShare - request.FadeShareFromFeet) <= 0.02f
                         && stale.BakedProjection.Same(request.Projection)))
                     continue;
                 if (BakeRequest(graphicsDevice, key, request, ObjectBakeScratch(graphicsDevice, stale.SlotClass),
@@ -401,6 +435,7 @@ namespace SDVRadiance
                     stale.BakedContactHardness = ContactHardnessNow;
                     stale.BakedDepth = BakeDepthNow;
                     stale.BakedPenumbraStretch = PenumbraStretchNow;
+                    stale.BakedFadeShare = request.FadeShareFromFeet;
                     stale.Content = InPage(_lastBakeContent, slot);
                     stale.SlotClass = _lastBakeClass;
                     stale.BakedScale = _lastBakeScale;
@@ -760,6 +795,7 @@ namespace SDVRadiance
         private void CaptureKindTuning(ModConfig config)
         {
             _contactPoolStrength = MathHelper.Clamp(config.ContactShadowStrength, 0f, 1f);
+            _treeCrownTowardCamera = config.TreeShadowCrownTowardCamera;
             _contactPoolPeopleStrength = MathHelper.Clamp(config.ContactShadowPeopleStrength, 0f, 1f);
             foreach (ShadowKind kind in Enum.GetValues<ShadowKind>())
             {
@@ -2006,7 +2042,8 @@ namespace SDVRadiance
             if (wholeTree != null)
             {
                 EmitObject(spriteBatch, wholeTree, wholeTree.Bounds, feet, new Vector2(sourceRect.Width / 2f, sourceRect.Height),
-                    alpha, rotation, stretch, depth, blur, ObjectHeadFade, effects, spriteRotation: tree.shakeRotation);
+                    alpha, rotation, stretch, depth, blur, ObjectHeadFade, effects, spriteRotation: tree.shakeRotation,
+                    fadeShareFromFeet: TreeCrownFadeShare(rotation, stretch), drawSway: TreeShadowSway(tile, rotation, stretch));
                 DrawTreeDapples(spriteBatch, tree, tile, sourceRect, rotation, stretch, alpha);
                 return;
             }
@@ -2019,6 +2056,46 @@ namespace SDVRadiance
             EmitObject(spriteBatch, tree.texture.Value, sourceRect, feet, new Vector2(24f, 96f),
                 alpha, rotation, stretch, depth, blur, ObjectHeadFade, effects, spriteRotation: tree.shakeRotation);
             DrawTreeDapples(spriteBatch, tree, tile, sourceRect, rotation, stretch, alpha);
+        }
+
+        /// <summary>How much of the feet-to-tip fade a grown tree's shadow takes (ModConfig.TreeShadowCrownTowardCamera).
+        /// Every shadow fades toward its tip, which hides nothing while the shadow runs up the
+        /// screen behind the tree. Turned so it comes down toward the camera, the crown's part is
+        /// in plain sight at about a tenth of the trunk's strength and the tree reads as cut off at
+        /// the top (HanzCagarion, 2.5.0). The more the shadow comes forward the less of the fade
+        /// it takes: straight down, the whole tree takes the bottom third of the ramp, so the crown
+        /// keeps about half its strength.</summary>
+        private float TreeCrownFadeShare(float rotation, float stretch)
+        {
+            if (!_treeCrownTowardCamera)
+                return 1f;
+            ShadowProjection projection = ShadowProjection.ForSolid(rotation, stretch, _groundForeshortening);
+            float length = (float)Math.Sqrt(projection.AlongX * projection.AlongX + projection.AlongY * projection.AlongY);
+            float towardCamera = length > 1e-4f ? MathHelper.Clamp(projection.AlongY / length, 0f, 1f) : 0f;
+            return MathHelper.Lerp(1f, 0.35f, towardCamera);
+        }
+        /// <summary>The switch, read once per frame with the other kind tuning (CaptureKindTuning).</summary>
+        private bool _treeCrownTowardCamera;
+
+        /// <summary>The wind's lean of a grown tree (FoliageSway), carried into its shadow. The
+        /// crown tips sideways about its base, so the shadow's crown slides sideways the same
+        /// distance: turned about the feet, by as much as that slide is across the shadow. A
+        /// shadow running up the screen hides its crown behind the tree, which is why this was
+        /// never seen; turned to come forward, the crown swayed and its shadow stood still.
+        /// Drawn as a turn of the bake, never baked: the lean changes every frame and is
+        /// different for every tree, while one bake serves every tree of a kind.</summary>
+        private float TreeShadowSway(Vector2 tile, float rotation, float stretch)
+        {
+            if (!_treeCrownTowardCamera)
+                return 0f;
+            float tilt = FoliageSway.TiltAt(tile.X + 0.5f, tile.Y + 1f);
+            if (tilt == 0f)
+                return 0f;
+            ShadowProjection projection = ShadowProjection.ForSolid(rotation, stretch, _groundForeshortening);
+            float lengthPerHeight = (float)Math.Sqrt(projection.AlongX * projection.AlongX + projection.AlongY * projection.AlongY);
+            if (lengthPerHeight < 1e-3f)
+                return 0f;
+            return MathHelper.Clamp(-tilt * projection.AlongY / (lengthPerHeight * lengthPerHeight), -0.6f, 0.6f);
         }
 
         /// <summary>A grown tree's trunk and canopy drawn together into one picture the canopy's size,

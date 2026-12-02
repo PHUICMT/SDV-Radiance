@@ -518,6 +518,8 @@ namespace SDVRadiance
             (390, nameof(ModConfig.WaterReflectPlayer), Look),
             (391, nameof(ModConfig.WaterReflectTopEase), Look),
             (392, nameof(ModConfig.BloomWideGlowLampsAtNight), Look),
+            (393, nameof(ModConfig.TreeShadowCrownTowardCamera), Look),
+            (394, nameof(ModConfig.CarriedLightsLikeTheGame), Look),
         ];
 
         private static Dictionary<int, (string Property, bool IsPerformance)>? _settingById;

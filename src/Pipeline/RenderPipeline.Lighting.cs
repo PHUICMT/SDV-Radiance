@@ -309,6 +309,8 @@ namespace SDVRadiance
                     continue;   // stale/dark window light — not emitting
                 if (tvScreensAreOurs && TvScreenGlow.IsScreenLight(lightEntry.Key, lightSource))
                     continue;   // a TV's screen: AddTvScreenLights carries it, faded and screen-coloured
+                if (FloodLightmap.CarriedLightsLeftToTheGame && FloodLightmap.IsPlayersOwnCarriedLight(lightSource))
+                    continue;   // the player's own ring or torch, left to the game's round glow
                 Vector2 pos = lightSource.position.Value;
                 Color colour = lightSource.color.Value;
                 float radius = lightSource.radius.Value;

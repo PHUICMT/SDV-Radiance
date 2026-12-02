@@ -2,6 +2,46 @@
 
 All notable changes to SDV-Radiance. Older releases are documented on the Nexus page.
 
+## 2.5.2 - 2026-12-03
+
+### Added
+
+- **Tree shadows keep their crown (off by default).** With the sun dial turned so shadows fall toward
+  you, a tree's shadow faded out above the trunk, because every shadow fades toward its tip, and that
+  part used to sit hidden behind the tree. It also stood still while the tree swayed in the wind.
+  "Tree shadows keep their crown", under the sun dial, keeps the crown and lets it sway with the tree.
+  Reported by HanzCagarion.
+- **Carried lights can look like the game's (off by default).** "Carried lights look like the game's",
+  under the lighting, leaves a glow ring or a torch you hold to the game's own round glow, without the
+  soft light this mod spreads round you. Asked for by Tizzy660.
+
+### Fixed
+
+- **Loading a quick save no longer switches Radiance off.** QuickSave (Save Midday) loads its quick
+  save with F7, which is also Radiance's on/off key, so every quick load turned the mod off. While
+  QuickSave is installed, F7 is left to it; a different on/off key can be set in config.json.
+  Reported by HoangTuDaa18.
+- **Window reflections fit Elle's Town Buildings with DaisyNiko's Earthy Recolour.** With both
+  installed, the glass of most buildings fell back to plain walls or spilled onto frames. The bus
+  (parked and driving), Elliott's lower window, the carpenter's middle window and the bathhouse
+  glasshouse wall now have glass in all four of Elle's palettes and every season. Reported with
+  pictures by HZDragon.
+
+### Changed
+
+- **Shadows cost about a third less where there is a lot of grass.** In the middle of a farm nine in
+  ten of the shadows on screen are grass tufts, and every tuft worked out the sun's angle and asked
+  whether its shadow needed redrawing on its own. Tufts of one kind now share that answer for the
+  frame. Measured on the middle of a farm: 1.17 ms of shadow drawing down to 0.80. From reports by
+  Daydreamer2202 and Deaw0057.
+- **The 2.5.0 settings are in Chinese.** 288 lines added in 2.5.0 that the bundled Chinese did not
+  have yet, taken from Rubbish404's translation, which they offered. Rime961's lines are kept as they
+  were.
+
+### For translators
+
+New keys: `tuner.treeshadowcrown`, `help.treeshadowcrown`, `tuner.carriedlikegame`, `help.carriedlikegame`.
+
 ## 2.5.1 - 2026-11-22
 
 ### Added

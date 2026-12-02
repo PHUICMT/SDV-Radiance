@@ -1076,6 +1076,10 @@ namespace SDVRadiance
         /// light still lights the ground round the player, but the room's bounce stays as the
         /// room's own lamps make it.</summary>
         public bool FloodCarriedLightsBounce { get; set; } = true;
+        /// <summary>A light the player carries (a glow ring, a torch in hand) is left to the game:
+        /// its own round glow, with none of this mod's pool or bounce added. Asked for by a player
+        /// who preferred the game's ring of light to the soft spill round the farmer.</summary>
+        public bool CarriedLightsLikeTheGame { get; set; }
         /// <summary>How much of the GAME's own lamp glow is taken back where a light's ray is blocked.
         /// The game paints every lamp as a round glow before this mod runs; the per-light shadow
         /// above only shades what the mod adds, so without this a pool stayed round behind a trunk.
@@ -1856,6 +1860,9 @@ namespace SDVRadiance
         /// </para>
         /// </summary>
         public float ShadowSunBearing { get; set; } = 0f;
+        /// <summary>A tree's shadow keeps its crown when the sun is turned so shadows come down the
+        /// screen toward you, instead of fading out toward the tip the way it does running up.</summary>
+        public bool TreeShadowCrownTowardCamera { get; set; }
         /// <summary>
         /// The sun crosses the sky the other way: shadows lean right in the morning and left in the
         /// evening. The day still runs from one side to the other, only the direction it runs in

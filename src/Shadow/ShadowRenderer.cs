@@ -582,6 +582,9 @@ namespace SDVRadiance
             /// <summary>The penumbra-shape dial these pixels were stamped with, tracked beside
             /// the hardness and for the same reason.</summary>
             public float BakedPenumbraStretch = -1f;
+            /// <summary>The share of the feet-to-tip fade these pixels were laid down with (see
+            /// ObjectBakeRequest.FadeShareFromFeet): a tree's changes with the sun's direction.</summary>
+            public float BakedFadeShare = 1f;
             /// <summary>The part of the slot that holds shadow (see ContentBounds). Drawing with
             /// this as the source rect instead of the whole slot is what stops the card blending
             /// hundreds of thousands of transparent pixels per shadow. Empty means an entry from

@@ -19,7 +19,8 @@ Bundled with the mod:
 - **Simplified Chinese** by Rime961, who looked after it from 1.2.2 through 2.1.3 and resynced it
   against a moving key set every release in between, more than once before being asked. The
   choice of 贴图 for "sprite" across the whole file was theirs too, made after 2.1.3. The two
-  camera lines were corrected by passersby10086 in 2.1.3.
+  camera lines were corrected by passersby10086 in 2.1.3. The lines added in 2.5.0 are from
+  Rubbish404's translation.
 - **Thai** by the author.
 
 Contributed, not bundled:
@@ -29,14 +30,17 @@ Contributed, not bundled:
   English. It is kept on the `i18n/italian` branch, and the offer to finish it stands with my
   thanks either way.
 
-Published separately on the Nexus by their authors, with thanks. Six of them now, and every
+Published separately on the Nexus by their authors, with thanks. Nine of them now, and every
 one was made and uploaded without being asked:
 - **French** by Deovos. https://www.nexusmods.com/stardewvalley/mods/50089
 - **German** by Neko41. https://www.nexusmods.com/stardewvalley/mods/51482
 - **Japanese** by tanakakaku3i. https://www.nexusmods.com/stardewvalley/mods/49750
 - **Korean** by jjongleee. https://www.nexusmods.com/stardewvalley/mods/49448
 - **Mandarin** by Rubbish404. https://www.nexusmods.com/stardewvalley/mods/49647
+- **Russian** by DeManRay. https://www.nexusmods.com/stardewvalley/mods/55067
+- **Simplified Chinese** by 9843177. https://www.nexusmods.com/stardewvalley/mods/52007
 - **Spanish** by Papaya2. https://www.nexusmods.com/stardewvalley/mods/51510
+- **Vietnamese** by VotriValley. https://www.nexusmods.com/stardewvalley/mods/52046
 
 ## Reference / inspiration (features reimplemented independently)
 - **DynamicShader** by Nook. Cloud shadows and tilt-shift are reimplemented from scratch; no code or assets copied. https://www.nexusmods.com/stardewvalley/mods/40775
