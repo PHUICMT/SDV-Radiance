@@ -1520,7 +1520,9 @@ namespace SDVRadiance
             // rather than at an hour, and it is worth nothing on a day that stays clear.
             Approach(ref _stormWarningEased, StormWarningTarget(config), 0.05f);
             _cloudDayFactor = CloudDayFactor() * MathHelper.Lerp(OvercastCloudStrength, 1f, _cloudWeatherAmount);
-            bool cloudOn = config.CloudShadowEnabled && _cloudShadow != null && outdoors && _cloudDayFactor > 0.02f;
+            // On the Summit the picture is mostly sky, and a cloud's shadow drifted across the sky itself (lexie0905).
+            bool cloudOn = config.CloudShadowEnabled && _cloudShadow != null && outdoors && _cloudDayFactor > 0.02f
+                && Game1.currentLocation is not StardewValley.Locations.Summit;
             _fadeCloud = cloudOn ? Ease01(_fadeCloud) : Ease0(_fadeCloud);
             if (_fadeCloud > FadeGone && _cloudShadow != null) AddStage(_cloudShadowStageDelegate!, 3);
             // A building's shadow rides here rather than in the sort, and it borrows the cloud

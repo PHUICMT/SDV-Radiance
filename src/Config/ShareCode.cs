@@ -520,6 +520,8 @@ namespace SDVRadiance
             (392, nameof(ModConfig.BloomWideGlowLampsAtNight), Look),
             (393, nameof(ModConfig.TreeShadowCrownTowardCamera), Look),
             (394, nameof(ModConfig.CarriedLightsLikeTheGame), Look),
+            // 395 to 397 are taken by a feature that has not shipped yet.
+            (398, nameof(ModConfig.WetWorldCarriedLightStreaks), Look),
         ];
 
         private static Dictionary<int, (string Property, bool IsPerformance)>? _settingById;

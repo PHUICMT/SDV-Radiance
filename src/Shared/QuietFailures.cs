@@ -31,7 +31,7 @@ namespace SDVRadiance
             _counts.TryGetValue(key, out int count);
             _counts[key] = count + 1;
             if (count == 0)
-                Monitor?.Log($"[carried on] {key}: {exception.Message}", LogLevel.Trace);
+                Monitor?.Log($"[carried on] {key}: {exception}", LogLevel.Trace);
         }
 
         /// <summary>One block for radiance_report.</summary>

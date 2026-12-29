@@ -4453,6 +4453,8 @@ namespace SDVRadiance
                 value => _config.WetWorldPuddleReflection = value, "help.wetworldpuddlereflection");
             Slider("tuner.wetworldlightstreaks", 0f, 2f, () => _config.WetWorldLightStreaks,
                 value => _config.WetWorldLightStreaks = value, "help.wetworldlightstreaks");
+            Toggle("tuner.wetworldcarriedstreaks", () => _config.WetWorldCarriedLightStreaks,
+                value => _config.WetWorldCarriedLightStreaks = value, "help.wetworldcarriedstreaks");
             Slider("tuner.wetworldlightstreaklength", 0.3f, 3f, () => _config.WetWorldLightStreakLength,
                 value => _config.WetWorldLightStreakLength = value, "help.wetworldlightstreaklength");
             Slider("tuner.wetworldlightstreakangle", -60f, 60f, () => _config.WetWorldLightStreakAngle,

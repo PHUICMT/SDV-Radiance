@@ -522,13 +522,18 @@ namespace SDVRadiance
                         ambAlpha * shown * 0.8f, SeatedDepth(npc), blur);
                     continue;   // pool only — the cast silhouette is what fought the seat
                 }
-                Vector2 feet = Game1.GlobalToLocal(Game1.viewport,
-                    new Vector2(npc.Position.X + npc.drawOffset.X + npc.GetSpriteWidthForPositioning() * 4 / 2f, npc.GetBoundingBox().Bottom - FeetLift));
+                // A Pelipper Town Pokemon stands where Pelipper draws it. The round shadow Pelipper paints
+                // is swallowed with every other blob (see ShadowSuppression), so the pool here takes its size.
+                bool pokemon = TryPokemonPose(npc, out PelipperPokemon.Pose pokemonPose);
+                Vector2 feet = Game1.GlobalToLocal(Game1.viewport, pokemon
+                    ? pokemonPose.FeetWorld
+                    : new Vector2(npc.Position.X + npc.drawOffset.X + npc.GetSpriteWidthForPositioning() * 4 / 2f, npc.GetBoundingBox().Bottom - FeetLift));
+                float reachScale = pokemon ? pokemonPose.PixelScale / 4f : 1f;
                 // A lamp's cast is at most lenCfg long (LightCast), so that bounds the reach here.
-                if (ShadowCannotReachScreen(feet, CasterReachPixels(npc.Sprite.SpriteHeight, npc.Sprite.SpriteWidth, lenCfg, blur)))
+                if (ShadowCannotReachScreen(feet, CasterReachPixels((int)Math.Ceiling(npc.Sprite.SpriteHeight * reachScale), (int)Math.Ceiling(npc.Sprite.SpriteWidth * reachScale), lenCfg, blur)))
                     continue;
                 float depth = MathHelper.Clamp(npc.StandingPixel.Y / 10000f - ShadowDepthBias, 0f, 1f);
-                float halfW = npc.GetSpriteWidthForPositioning() * 4f * 0.36f;
+                float halfW = pokemon ? pokemonPose.PoolHalfWidth : npc.GetSpriteWidthForPositioning() * 4f * 0.36f;
                 GatherCasts(feet, castStrength, lenCfg);
                 float poolKept = StandsLikeAPerson(npc, _shadowModel) ? 1f : AnimalPoolKept;
                 DrawContactBlob(spriteBatch, feet, halfW, halfW * 0.5f, ambAlpha * shown * GroundingPoolShare() * poolKept, depth, blur);
@@ -1303,6 +1308,35 @@ namespace SDVRadiance
         /// launches. Console only (radiance_shadowcull), never saved, on by default.</summary>
         internal static bool OffScreenCasterCull = true;
 
+        /// <summary>The lowest art row seen in each Pokemon sheet, so a hop in the animation does not lift the shadow.</summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Texture2D, System.Runtime.CompilerServices.StrongBox<float>> _pokemonFootRows = [];
+
+        /// <summary>How far up from Pelipper's foot point the feet may be looked for, in texture pixels. A
+        /// Pokemon drawn flying keeps its shadow on the ground under it.</summary>
+        private const float PokemonFeetSearchTexels = 8f;
+
+        /// <summary>
+        /// Where a Pelipper Town Pokemon stands for its shadow: Pelipper's own placement, with the feet at
+        /// the last row its art fills. Pelipper's foot point lies a few rows under the drawn feet, and a
+        /// shadow started there left a strip of lit ground between the two.
+        /// </summary>
+        private bool TryPokemonPose(NPC npc, out PelipperPokemon.Pose pose)
+        {
+            if (!PelipperPokemon.TryRead(npc, out pose))
+                return false;
+            if (npc.Sprite?.Texture is not { IsDisposed: false } texture)
+                return true;
+            var lowest = _pokemonFootRows.GetValue(texture, _ => new System.Runtime.CompilerServices.StrongBox<float>());
+            lowest.Value = Math.Max(lowest.Value, ArtFootRow(texture, npc.Sprite.SourceRect));
+            float rowsUp = MathHelper.Clamp(pose.FootAnchor.Y - lowest.Value, 0f, PokemonFeetSearchTexels);
+            pose = pose with
+            {
+                FeetWorld = pose.FeetWorld - new Vector2(0f, rowsUp * pose.PixelScale),
+                FootAnchor = pose.FootAnchor - new Vector2(0f, rowsUp),
+            };
+            return true;
+        }
+
         private void DrawNpcShadow(SpriteBatch spriteBatch, NPC npc, float rotation, float stretch, float alpha, float blur,
             bool sunlight = false)
         {
@@ -1316,8 +1350,14 @@ namespace SDVRadiance
             // is 0.75 of a villager. The shadow was cast at full size from a foot point worked out
             // for a full-size sprite, so it stood a third bigger than the Junimo and well above its
             // feet, and the head sat inside it (reported with a video).
-            float casterScale = Math.Max(0.2f, npc.Scale);
-            (float spriteTopWorld, float spriteBottomWorld) = SpriteSpanWorld(npc, casterScale);
+            // A Pelipper Town Pokemon is drawn by Pelipper at its own scale about a foot point of its
+            // own (see PelipperPokemon), so its size and feet come from there.
+            bool pokemon = TryPokemonPose(npc, out PelipperPokemon.Pose pokemonPose);
+            float casterScale = pokemon ? pokemonPose.PixelScale / 4f : Math.Max(0.2f, npc.Scale);
+            (float spriteTopWorld, float spriteBottomWorld) = pokemon
+                ? (pokemonPose.FeetWorld.Y - pokemonPose.FootAnchor.Y * pokemonPose.PixelScale,
+                    pokemonPose.FeetWorld.Y + (sourceRect.Height - pokemonPose.FootAnchor.Y) * pokemonPose.PixelScale)
+                : SpriteSpanWorld(npc, casterScale);
             bool creature = !StandsLikeAPerson(npc, ShadowModel.Modern);
             if (creature)
             {
@@ -1328,11 +1368,16 @@ namespace SDVRadiance
                 stretch *= _junimoLength;
             // The sideways part of the draw offset is where the sprite really is (a horse is drawn
             // sixteen pixels left of its box); the upright part is the stretched-sprite case above.
-            float feetWorldY = casterScale == 1f && npc is not StardewValley.Characters.Junimo
+            float feetWorldY = pokemon ? pokemonPose.FeetWorld.Y
+                : casterScale == 1f && npc is not StardewValley.Characters.Junimo
                 ? npc.GetBoundingBox().Bottom - FeetLift
                 : spriteBottomWorld - FeetLift * casterScale;
-            Vector2 feet = Game1.GlobalToLocal(Game1.viewport,
-                new Vector2(npc.Position.X + npc.drawOffset.X + npc.GetSpriteWidthForPositioning() * 4 / 2f, feetWorldY));
+            // The silhouette is pinned at its frame's middle, so a Pokemon whose foot point is off
+            // the middle is pinned that far over, which puts the frame where Pelipper puts it.
+            float feetWorldX = pokemon
+                ? pokemonPose.FeetWorld.X + (sourceRect.Width / 2f - pokemonPose.FootAnchor.X) * pokemonPose.PixelScale
+                : npc.Position.X + npc.drawOffset.X + npc.GetSpriteWidthForPositioning() * 4 / 2f;
+            Vector2 feet = Game1.GlobalToLocal(Game1.viewport, new Vector2(feetWorldX, feetWorldY));
             float lift = BodyLift(npc);
             Vector2 castFeet = feet + LiftShift(lift, rotation, stretch);
             alpha *= creature ? Math.Min(LiftFade(lift), CreatureJumpFade(lift, npc.Sprite.SpriteHeight * 4f * casterScale)) : LiftFade(lift);
@@ -1371,7 +1416,7 @@ namespace SDVRadiance
                 // own settings. The frame re-bakes as the sun moves, on the same drift test as
                 // every object, and the cache is keyed by frame and facing, so a mirrored horse is
                 // a second bake rather than a flip. People keep their own foreshortening.
-                DrawPeoplePoolUnder(spriteBatch, feet, npc.GetSpriteWidthForPositioning() * 4f * 0.36f * casterScale,
+                DrawPeoplePoolUnder(spriteBatch, feet, pokemon ? pokemonPose.PoolHalfWidth : npc.GetSpriteWidthForPositioning() * 4f * 0.36f * casterScale,
                     person ? alpha : alpha * AnimalPoolKept,
                     MathHelper.Clamp(anchorWorldY / 10000f - ShadowDepthBias, 0f, 1f), blur);
                 EmitObject(spriteBatch, npc.Sprite.Texture, sourceRect, castFeet, baseOrigin,

@@ -155,6 +155,8 @@ namespace SDVRadiance
                     monitor.Log("xTile's Layer.Draw or DrawTile was not found; the soft look bakes each map tile alone.", LogLevel.Trace);
                     return;
                 }
+                if (AccessTools.Field(typeof(Layer), "_skipMap")?.FieldType == typeof(int[,]))
+                    _skipsOf = AccessTools.FieldRefAccess<Layer, int[,]?>("_skipMap");
                 harmony.Patch(layerDraw,
                     prefix: new HarmonyMethod(typeof(MapTileNeighbours), nameof(LayerDraw_Prefix)),
                     finalizer: new HarmonyMethod(typeof(MapTileNeighbours), nameof(LayerDraw_Finalizer)));
@@ -214,10 +216,28 @@ namespace SDVRadiance
         private static int _tileWrites;
         private static bool _tileWritesWatched;
 
+        private static AccessTools.FieldRef<Layer, int[,]?>? _skipsOf;
+
+        /// <summary>
+        /// xTile keeps, per layer, how far it is to the next tile in each row, and it does not make that
+        /// table again when the layer is given another size. A map stretched after it was first drawn
+        /// (an event's map edit) is then read past the end of the table, which stops the game. Dropping
+        /// a table of the wrong size makes xTile build it again on this draw.
+        /// </summary>
+        private static void ForgetSkipsOfAnotherSize(Layer layer)
+        {
+            if (_skipsOf == null)
+                return;
+            ref int[,]? skips = ref _skipsOf(layer);
+            if (skips != null && (skips.GetLength(0) != layer.LayerWidth || skips.GetLength(1) != layer.LayerHeight))
+                skips = null;
+        }
+
         private static void LayerDraw_Prefix(Layer __instance, xTile.Dimensions.Rectangle mapViewport,
             xTile.Dimensions.Location displayOffset, bool wrapAround, int pixelZoom, out Layer? __state)
         {
             __state = _layer;
+            ForgetSkipsOfAnotherSize(__instance);
             // A wrapped layer places its tiles by another rule; it is drawn alone as before.
             if (wrapAround || pixelZoom <= 0)
             {
@@ -230,11 +250,9 @@ namespace SDVRadiance
             _tilePixels = pixelZoom * 16;
         }
 
-        private static Exception? LayerDraw_Finalizer(Exception? __exception, Layer? __state)
-        {
-            _layer = __state;
-            return __exception;
-        }
+        // Both finalizers return nothing on purpose: handing the error back makes Harmony throw it
+        // afresh, and the log then names Layer.Draw instead of the place that failed.
+        private static void LayerDraw_Finalizer(Layer? __state) => _layer = __state;
 
         private static void DrawTile_Prefix(XnaDisplayDevice __instance, Tile tile, xTile.Dimensions.Location location)
         {
@@ -255,11 +273,7 @@ namespace SDVRadiance
             NoteOutcome("drawn, but the smoothing never saw the draw");
         }
 
-        private static Exception? DrawTile_Finalizer(Exception? __exception)
-        {
-            _tile = null;
-            return __exception;
-        }
+        private static void DrawTile_Finalizer() => _tile = null;
 
         /// <summary>What became of each map tile drawn while a radiance_drawsat question is open:
         /// drawn by xTile, then what the smoothing did with it. Keyed by layer and cell.</summary>

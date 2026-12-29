@@ -2,6 +2,49 @@
 
 All notable changes to SDV-Radiance. Older releases are documented on the Nexus page.
 
+## 2.5.3 - 2026-12-29
+
+### Fixed
+
+- **No more beam of light under your feet.** A glow ring or a torch you carry left the same streak on
+  the ground as a street lamp does, on wet ground and on stone at night, and at your feet it looked
+  like a beam or a shadow made of light. Lights you carry leave no streak now. "Streaks from carried
+  lights", under the wet ground settings, brings it back. Reported by Branwen, norebo88,
+  qianrenqianmian123 and Tizzy660.
+- **A cutscene no longer ends the game when a map tile cannot be smoothed.** An error on the way
+  through a map tile stopped the draw loop. That tile is now drawn as the game asked, and the log
+  names the place. Reported by hyrkanian.
+- **The mod loads when config.json is held by another program.** A virus scanner or a cloud folder
+  reading the file at launch stopped the whole mod. The write is tried again, and your settings are
+  safe in memory and in the kept copy meanwhile. Reported by OTOUO.
+- **Settings no longer change by themselves in the evening or in caves.** A night or cave look made
+  from a saved look or Author's pick also brought its effect resolution, sharpening, particles and
+  smoothing, so those went back to other values and the spark switches seemed to do nothing. These
+  stay as you set them now. Reported by Novaphene and Branwen.
+- **No thin coloured lines across falling snow.** With our snow switched off and the effects at a lower
+  resolution, the game's snow showed the edge of its picture at every tile. Reported with a video by
+  Daydreamer2202.
+- **Window reflections in town have the right shape again.** The labels made for Elle's Town Buildings
+  also listed the base game's own pictures, so without Elle, with or without a recolour, most town
+  windows and doors took the shape of Elle's glass. Pierre's door showed two small squares. Reported
+  with a picture by ACJXY.
+- **A doormat in a shop door is its own size.** The street in a window was squashed evenly, so a mat at
+  the door became a small copy at the handles. What stands at the window now keeps its size. Reported
+  by ACJXY and xlydzh0902.
+- **Pelipper Town's Pokemon have shadows of their own size.** Pelipper draws every species at its own
+  scale and by its own feet, and the shadow was made for a villager. It now reads the same numbers
+  Pelipper draws with. Reported with a picture by Koda425.
+- **Petals stay pink at night.** They turned plain blue in the dark. They get just as dark, with most of
+  their own colour. Reported with a video by iDectivers.
+- **No cloud shadows across the sky on the Summit.** Reported by lexie0905.
+- **The config menu has every switch F6 has.** Eight newer ones were only in F6. Noticed thanks to
+  x7eventy7.
+
+### For translators
+
+New keys: `tuner.wetworldcarriedstreaks`, `help.wetworldcarriedstreaks`. Changed meaning:
+`help.windowscenereach`. Chinese also has `tuner.carriedlikegame` and `tuner.treeshadowcrown` now.
+
 ## 2.5.2 - 2026-12-03
 
 ### Added

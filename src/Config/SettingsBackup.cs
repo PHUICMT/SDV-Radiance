@@ -34,7 +34,7 @@ namespace SDVRadiance
                 ModConfig? kept = ReadCopy(helper);
                 if (kept != null)
                 {
-                    helper.WriteConfig(kept);
+                    WriteConfig(helper, kept);
                     monitor.Log("config.json was missing, which is what updating through a mod manager does, so your "
                         + "settings were brought back from the copy the mod keeps. To start from the defaults instead, "
                         + $"delete config.json and {CopyKey}.json (in StardewValley/.smapi/mod-data) with the game closed.",
@@ -51,11 +51,34 @@ namespace SDVRadiance
         }
 
         /// <summary>Write config.json and the kept copy together. Every save of the settings goes through here.</summary>
+        /// <remarks>
+        /// The file can be held by somebody else for a moment: a virus scanner reading what was just
+        /// written, a cloud folder copying it, a mod manager. The write then threw, and at launch that
+        /// took the whole mod down (reported by OTOUO). It is tried a few times, and if the file stays
+        /// held the settings live on in memory and in the kept copy, and the next save writes them.
+        /// </remarks>
         internal static void WriteConfig(IModHelper helper, ModConfig config)
         {
-            helper.WriteConfig(config);
+            for (int attempt = 1; attempt <= WriteAttempts; attempt++)
+            {
+                try
+                {
+                    helper.WriteConfig(config);
+                    break;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    if (attempt == WriteAttempts)
+                        QuietFailures.Note("writing config.json, which another program is holding", exception);
+                    else
+                        System.Threading.Thread.Sleep(MillisecondsBetweenAttempts);
+                }
+            }
             KeepCopy(helper, config);
         }
+
+        private const int WriteAttempts = 4;
+        private const int MillisecondsBetweenAttempts = 50;
 
         private static ModConfig? ReadCopy(IModHelper helper)
         {

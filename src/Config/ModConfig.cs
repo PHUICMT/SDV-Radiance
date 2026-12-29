@@ -1277,10 +1277,9 @@ namespace SDVRadiance
         /// sprite-free map render the water mirror uses, so it costs a strip of an image that is
         /// already being made rather than a second one.</summary>
         public float WindowSceneReflectionStrength { get; set; } = 1.5f;
-        /// <summary>How many tiles of the street in front of a pane its glass shows, 1..6. Six fits
-        /// the whole strip into the lower half of the pane, which shrinks what stands close to it:
-        /// a doormat came out as a tiny copy pasted on Pierre's door (xlydzh0902). Fewer tiles show
-        /// less of the street, nearer its own size.</summary>
+        /// <summary>How many tiles of the street in front of a pane its glass shows, 1..6. What
+        /// stands at the sill keeps its own size and the rest draws together higher up the pane, so
+        /// fewer tiles leave the upper part less crowded.</summary>
         public float WindowSceneReachTiles { get; set; } = 6f;
         /// <summary>How brightly the lamps of the street stand in the glass after dark. A separate
         /// dial from the daytime picture because it is a separate picture: by day a pane returns
@@ -1609,6 +1608,10 @@ namespace SDVRadiance
         public float WetWorldPuddleReflection { get; set; } = 0.6f;
         /// <summary>How bright the streaks lamps leave on wet ground at night.</summary>
         public float WetWorldLightStreaks { get; set; } = 1.0f;
+        /// <summary>Whether a light somebody carries (a glow ring, a torch in hand) leaves a streak on
+        /// the ground too. Off: lying at the feet it read as a beam of light under the player, on wet
+        /// ground and on dry stone at night, and five players asked how to turn it off.</summary>
+        public bool WetWorldCarriedLightStreaks { get; set; }
         /// <summary>How long the lamp streaks run, times the natural length.</summary>
         public float WetWorldLightStreakLength { get; set; } = 1.0f;
         /// <summary>Which way the lamp streaks lean, in degrees off straight toward you (negative

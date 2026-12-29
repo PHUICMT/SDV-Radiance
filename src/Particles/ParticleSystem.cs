@@ -476,6 +476,14 @@ namespace SDVRadiance
         {
             internal static readonly WorldLight Untouched = new(Vector3.Zero, Vector3.One);
 
+            private static readonly Vector3 Luminance = new(0.299f, 0.587f, 0.114f);
+
+            /// <summary>How far a particle keeps its own hue while it darkens. The night takes red and
+            /// green away and leaves the blue, which over a whole field reads as night, but a petal is one
+            /// flat pink and came out plain blue (reported by iDectivers with a video). It ends up exactly
+            /// as dark as the game's rule makes it, with most of its colour still its own.</summary>
+            private const float HueKept = 0.7f;
+
             internal readonly Vector3 TakenAway;
             internal readonly Vector3 Multiply;
 
@@ -490,6 +498,9 @@ namespace SDVRadiance
             {
                 Vector3 shown = tint.ToVector3() * artColour;
                 Vector3 kept = Vector3.Max(shown - TakenAway, Vector3.Zero);
+                float shownBrightness = Vector3.Dot(shown, Luminance);
+                if (shownBrightness > 1e-4f)
+                    kept = Vector3.Lerp(kept, shown * (Vector3.Dot(kept, Luminance) / shownBrightness), HueKept);
                 Vector3 scale = new Vector3(ShareKept(kept.X, shown.X), ShareKept(kept.Y, shown.Y),
                                             ShareKept(kept.Z, shown.Z)) * Multiply;
                 Color faded = tint * alpha;

@@ -766,6 +766,10 @@ namespace SDVRadiance
                 {
                     if (Array.IndexOf(variant.Art, live) < 0)
                         continue;
+                    // The shipped label is right for this very picture, and the pack this one was painted
+                    // for is not here: its list took in a picture that is not the pack's own.
+                    if (wasPaintedOn != null && Array.IndexOf(wasPaintedOn, live) >= 0 && PackMissing(variant))
+                        continue;
                     _artVerdict[memo] = variant.Label;
                     _variantHits[variant.Source] = _variantHits.TryGetValue(variant.Source, out int seen) ? seen + 1 : 1;
                     return variant.Label;
@@ -798,6 +802,16 @@ namespace SDVRadiance
             }
             return verdict;
         }
+
+        /// <summary>Whether a mod with this unique id is installed. Set once at launch.</summary>
+        internal static Func<string, bool>? IsPackInstalled;
+
+        /// <summary>Whether a variant names the packs it was painted for and none of them is installed.</summary>
+        /// <remarks>Elle's Town Buildings labels listed the base game's own pictures among theirs, so
+        /// every town window took the shape of Elle's glass in games without Elle (reported by ACJXY).
+        /// The list is fixed; this keeps the next such slip inside the games that have the pack.</remarks>
+        private static bool PackMissing(LabelVariant variant)
+            => variant.Mods.Length > 0 && IsPackInstalled is { } installed && !Array.Exists(variant.Mods, mod => installed(mod));
 
         /// <summary>The label painted for the pack Content Patcher says is painting this tile, or
         /// null. Remembered like every other verdict, and forgotten with them when the sheet

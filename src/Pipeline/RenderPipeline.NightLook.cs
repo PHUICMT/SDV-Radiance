@@ -72,6 +72,7 @@ namespace SDVRadiance
                 CopySettings(config, _nightLook);
                 if (!ApplyNamedLook(config, chosen, _nightLook))
                     return config;
+                KeepThePlayersOwn(config, _nightLook);
                 _nightLookBuiltFor = chosen;
                 _nightLookBuiltTick = Game1Ticks();
             }
@@ -116,11 +117,31 @@ namespace SDVRadiance
             return true;
         }
 
+        /// <summary>
+        /// The settings a look for a place or for the night never brings with it: what the mod costs,
+        /// which particles are in the air, and how the art is smoothed.
+        /// </summary>
+        /// <remarks>
+        /// A saved look, and Author's pick, hold every setting there is. Laid over the player's own at
+        /// night or in a cave they put the effect resolution back to full size each evening (reported by
+        /// Novaphene) and the sparks back on in the mines with their switches off in the menu, so the
+        /// switches looked broken (reported by Branwen). A look is colour, light and water.
+        /// </remarks>
+        private static bool StaysThePlayersOwn(string settingName)
+            => settingName.StartsWith("Particle", StringComparison.Ordinal)
+               || settingName.StartsWith("SheetUpscale", StringComparison.Ordinal)
+               || settingName is nameof(ModConfig.RenderScale) or nameof(ModConfig.RenderScaleAuto) or nameof(ModConfig.RenderSharpness)
+                   or nameof(ModConfig.LimitSamplerSlots) or nameof(ModConfig.LighterSoftEffects) or nameof(ModConfig.PowerSaver)
+                   or nameof(ModConfig.ShadowCastsPerCharacter) or nameof(ModConfig.LightShadowSharpEdges);
+
+        /// <summary>Copies the settings <see cref="StaysThePlayersOwn"/> names, compiled once like <see cref="CopySettings"/>.</summary>
+        private static readonly Action<ModConfig, ModConfig> KeepThePlayersOwn = BuildCopy(StaysThePlayersOwn);
+
         private static int Game1Ticks() => StardewValley.Game1.ticks;
 
         /// <summary>Every public setting, copied from one settings object to another. Built once
         /// from the type, so a copy each frame is a list of assignments and no reflection.</summary>
-        private static readonly Action<ModConfig, ModConfig> CopySettings = BuildCopy();
+        private static readonly Action<ModConfig, ModConfig> CopySettings = BuildCopy(_ => true);
 
         /// <summary>Every number among the settings, as a reader and a writer.</summary>
         private static readonly List<(Func<ModConfig, float> Read, Action<ModConfig, float> Write)> FloatSettings = BuildFloats();
@@ -130,13 +151,13 @@ namespace SDVRadiance
                 .Where(property => property.GetMethod?.IsPublic == true && property.SetMethod?.IsPublic == true
                                    && property.GetIndexParameters().Length == 0);
 
-        private static Action<ModConfig, ModConfig> BuildCopy()
+        private static Action<ModConfig, ModConfig> BuildCopy(Func<string, bool> wanted)
         {
             ParameterExpression from = Expression.Parameter(typeof(ModConfig), "from");
             ParameterExpression to = Expression.Parameter(typeof(ModConfig), "to");
             Expression[] assignments =
             [
-                .. SettingProperties().Select(property =>
+                .. SettingProperties().Where(property => wanted(property.Name)).Select(property =>
                     (Expression)Expression.Assign(Expression.Property(to, property), Expression.Property(from, property))),
             ];
             return Expression.Lambda<Action<ModConfig, ModConfig>>(Expression.Block(assignments), from, to).Compile();

@@ -467,19 +467,10 @@ namespace SDVRadiance
             float pixelScale = frameWidth > 0 ? dest.Width / (float)frameWidth : 1f;
             bool plain = LiveConfig?.Invoke().GameWeatherPlainTint ?? false;
             Color tint = plain ? Shaded(Color.White, ambient) : LitAsTheGameLightsIt(Color.White, location);
+            if (location.IsSnowingHere())
+                DrawGameSnow(spriteBatch, tint * 0.8f * Game1.options.snowTransparency, pixelScale);
             spriteBatch.Begin(SpriteSortMode.Texture, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, RasterizerState.CullNone, null, Matrix.CreateScale(pixelScale));
-            if (location.IsSnowingHere())
-            {
-                Game1.snowPos.X %= 64f;
-                Rectangle snowFrame = new(368 + (int)(Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 1200.0) / 75 * 16, 192, 16, 16);
-                for (float column = -64f + Game1.snowPos.X % 64f; column < Game1.viewport.Width; column += 64f)
-                {
-                    for (float row = -64f + Game1.snowPos.Y % 64f; row < Game1.viewport.Height; row += 64f)
-                        spriteBatch.Draw(Game1.mouseCursors, new Vector2((int)column, (int)row), snowFrame,
-                            tint * 0.8f * Game1.options.snowTransparency, 0f, Vector2.Zero, 4.001f, SpriteEffects.None, 1f);
-                }
-            }
             if (!location.ignoreDebrisWeather.Value && location.IsDebrisWeatherHere() && Game1.viewport.X > -Game1.viewport.Width
                 && Game1.debrisWeather != null)
             {
@@ -500,6 +491,33 @@ namespace SDVRadiance
                         if (drop != null && GameRainDropFields(drop.GetType()) is var (positionField, frameField)
                             && positionField.GetValue(drop) is Vector2 position && frameField.GetValue(drop) is int frame)
                             DrawGameRainDrop(spriteBatch, position, frame, green, passes, colour);
+                }
+            }
+            spriteBatch.End();
+        }
+
+        /// <summary>The game's snow sheet, tile by tile, each edge on a whole pixel of the chain's buffer.</summary>
+        /// <remarks>
+        /// The game draws the sheet a hair larger than its tile (4.001) at whole pixels. With the
+        /// effects at a lower resolution that put a tile's edge anywhere inside a pixel, and where a
+        /// pixel's middle fell on the edge the sheet's next row was read: thin coloured lines across the
+        /// screen at every tile, jumping as the snow fell (reported by Daydreamer2202 with a video).
+        /// </remarks>
+        private static void DrawGameSnow(SpriteBatch spriteBatch, Color colour, float pixelScale)
+        {
+            const float tilePixels = 64f;
+            Game1.snowPos.X %= tilePixels;
+            Rectangle snowFrame = new(368 + (int)(Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 1200.0) / 75 * 16, 192, 16, 16);
+            int OnBuffer(float gamePixel) => (int)MathF.Round((int)gamePixel * pixelScale);
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+                DepthStencilState.None, RasterizerState.CullNone);
+            for (float column = -tilePixels + Game1.snowPos.X % tilePixels; column < Game1.viewport.Width; column += tilePixels)
+            {
+                int left = OnBuffer(column), right = OnBuffer(column + tilePixels);
+                for (float row = -tilePixels + Game1.snowPos.Y % tilePixels; row < Game1.viewport.Height; row += tilePixels)
+                {
+                    int top = OnBuffer(row), bottom = OnBuffer(row + tilePixels);
+                    spriteBatch.Draw(Game1.mouseCursors, new Rectangle(left, top, right - left, bottom - top), snowFrame, colour);
                 }
             }
             spriteBatch.End();

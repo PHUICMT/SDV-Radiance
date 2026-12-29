@@ -602,20 +602,21 @@ namespace SDVRadiance
 
         private static void CursorDraw_Prefix() => _cursorDrawDepth++;
 
-        private static Exception? CursorDraw_Finalizer(Exception? __exception)
+        /// <summary>A finalizer that returns nothing lets an error go on with its own stack trace;
+        /// one that hands the error back throws it afresh, and the log then names the patched
+        /// method instead of the place that failed.</summary>
+        private static void CursorDraw_Finalizer()
         {
             if (_cursorDrawDepth > 0)
                 _cursorDrawDepth--;
-            return __exception;
         }
 
         private static void FarmerDraw_Prefix() => _farmerDrawDepth++;
 
-        private static Exception? FarmerDraw_Finalizer(Exception? __exception)
+        private static void FarmerDraw_Finalizer()
         {
             if (_farmerDrawDepth > 0)
                 _farmerDrawDepth--;
-            return __exception;
         }
 
         /// <summary>One sprite of the soft look, baked: the xBR kernel (see SheetXbr in sheetscale.fx)
@@ -958,7 +959,27 @@ namespace SDVRadiance
         /// many texels it holds per texel of the original; null leaves the draw alone. The soft
         /// look answers with a sprite of its own (the whole target is the sprite); the doubled look
         /// answers with the doubled sheet and the rectangle doubled.</summary>
+        /// <remarks>This runs inside every sprite and map tile the game draws, so nothing in it may
+        /// stop the draw: a failure here leaves that one draw as the game asked for it and is noted
+        /// once in the log. An index out of range on the way through a map tile ended the whole game
+        /// in a cutscene, with the place it came from lost (reported by hyrkanian).</remarks>
         private static Texture2D? Derived(SpriteBatch batch, Texture2D texture, Rectangle? sourceRectangle, float drawScale,
+            out Rectangle derivedSource, out int factor)
+        {
+            try
+            {
+                return DerivedOrNull(batch, texture, sourceRectangle, drawScale, out derivedSource, out factor);
+            }
+            catch (Exception exception)
+            {
+                derivedSource = default;
+                factor = 1;
+                QuietFailures.Note($"smoothing a draw of {texture?.Name ?? "an unnamed sheet"}", exception);
+                return null;
+            }
+        }
+
+        private static Texture2D? DerivedOrNull(SpriteBatch batch, Texture2D texture, Rectangle? sourceRectangle, float drawScale,
             out Rectangle derivedSource, out int factor)
         {
             factor = 1;

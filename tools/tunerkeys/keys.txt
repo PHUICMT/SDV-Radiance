@@ -189,3 +189,4 @@ tuner.waterreflectplayer
 tuner.bloomwideglowlamps
 tuner.treeshadowcrown
 tuner.carriedlikegame
+tuner.wetworldcarriedstreaks

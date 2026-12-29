@@ -342,7 +342,8 @@ namespace SDVRadiance
                 _wetStreakGradientTaper = config.WetWorldLightStreakTaper;
             }
             _wetPoolGradient ??= BuildPoolGradient(_device);
-            CollectWetLights(streakLight);
+            Approach(ref _carriedStreakEase, config.WetWorldCarriedLightStreaks ? 1f : 0f, CarriedStreakEaseRate);
+            CollectWetLights(streakLight, _carriedStreakEase);
             _device.SetRenderTarget(_wetStreakTarget);
             _device.Clear(Color.Transparent);
             if (_wetLightCandidates.Count > 0)
@@ -498,7 +499,11 @@ namespace SDVRadiance
         }
 
         /// <summary>The lit lights near the screen whose streaks can land on it.</summary>
-        private void CollectWetLights(float nightGlow)
+        /// <summary>The carried-light streak switch, eased so it fades both ways.</summary>
+        private float _carriedStreakEase;
+        private const float CarriedStreakEaseRate = 0.08f;
+
+        private void CollectWetLights(float nightGlow, float carriedStreaks)
         {
             GameLocation? location = Game1.currentLocation;
             _wetLightCandidates.Clear();
@@ -526,10 +531,13 @@ namespace SDVRadiance
                 // somebody carries is on them: the reflection starts at their feet, and for your
                 // own light the feet are known exactly rather than read off the light's offset.
                 bool carried = FloodLightmap.IsCarriedLight(pair.Key, light);
+                if (carried && carriedStreaks < 0.004f)
+                    continue;
                 float lift = carried ? 0f : TilesDownToGround(location, position);
                 if (carried)
                 {
                     lift = 0f;
+                    glow *= carriedStreaks;
                     if (light.PlayerID == player.UniqueMultiplayerID)
                         position = playerFeet;
                 }

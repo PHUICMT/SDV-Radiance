@@ -1024,6 +1024,20 @@ namespace SDVRadiance
             }
         }
 
+        /// <summary>How far in front of the glass the street shown at this height stands, in world pixels.</summary>
+        /// <param name="aboveTheSill">The height in the pane, 0 at the sill and 1 at the head.</param>
+        /// <param name="paneHeight">The pane's height in world pixels.</param>
+        /// <remarks>At the sill the street is its own size, and it draws together higher up until the
+        /// whole reach is in the pane. Squashed evenly instead, a doormat at the foot of Pierre's door
+        /// stood in the glass as a flat little copy at the height of the handles (reported by
+        /// xlydzh0902, and again by ACJXY with a picture).</remarks>
+        private float StreetDistanceAt(float aboveTheSill, float paneHeight)
+        {
+            float height = MathHelper.Clamp(aboveTheSill, 0f, 1f);
+            float beyondOwnSize = Math.Max(0f, _glassSceneReachPx - paneHeight);
+            return Math.Min(paneHeight, _glassSceneReachPx) * height + beyondOwnSize * height * height * height;
+        }
+
         /// <summary>
         /// The street in front of a pane, standing in its glass.
         /// </summary>
@@ -1062,7 +1076,6 @@ namespace SDVRadiance
                 * (GlassSheenLadderFloor + (1f - GlassSheenLadderFloor) * pane.Strength);
             if (scene == null || !SceneRTReady || SceneSourceOff || share < 0.004f)
                 return;
-            int stripBottom = pane.WorldRect.Bottom + _glassSceneReachPx;
             int sourceOriginX = Game1.viewport.X - MirrorSideReachPixels;
             int sourceOriginY = Game1.viewport.Y - MirrorTopReachPixels;
             // Premultiplied, with an alpha this time: colour times amount in the channels so the
@@ -1090,8 +1103,8 @@ namespace SDVRadiance
                         glassColour.Z * bandStrength, bandStrength);
                     float nearEdge = (bandTop - pane.WorldRect.Y) / (float)pane.WorldRect.Height;
                     float farEdge = (bandBottom - pane.WorldRect.Y) / (float)pane.WorldRect.Height;
-                    int worldTop = (int)Math.Round(stripBottom - farEdge * _glassSceneReachPx);
-                    int worldBottom = (int)Math.Round(stripBottom - nearEdge * _glassSceneReachPx);
+                    int worldTop = pane.WorldRect.Bottom + (int)Math.Round(StreetDistanceAt(1f - farEdge, pane.WorldRect.Height));
+                    int worldBottom = pane.WorldRect.Bottom + (int)Math.Round(StreetDistanceAt(1f - nearEdge, pane.WorldRect.Height));
                     var source = new Rectangle(glass.X - sourceOriginX, worldTop - sourceOriginY,
                         glass.Width, Math.Max(1, worldBottom - worldTop));
                     // The strip can run off the bottom of the source for a pane low on the screen.

@@ -157,6 +157,8 @@ namespace SDVRadiance
             configMenu.AddNumberOption(manifest, () => config().BloomEmissiveBoost, value => config().BloomEmissiveBoost = value,
                 () => translate("config.bloom.emissiveboost.name"),
                 () => translate("config.bloom.emissiveboost.tooltip"), 0f, 1f, 0.05f);
+            configMenu.AddBoolOption(manifest, () => config().BloomWideGlowLampsAtNight, value => config().BloomWideGlowLampsAtNight = value,
+                () => translate("tuner.bloomwideglowlamps"), () => translate("help.bloomwideglowlamps"));
             configMenu.AddNumberOption(manifest, () => config().BloomWideGlow, value => config().BloomWideGlow = value,
                 () => translate("config.bloom.wideglow.name"),
                 () => translate("config.bloom.wideglow.tooltip"), 0f, 1f, 0.05f);
@@ -395,6 +397,8 @@ namespace SDVRadiance
                 () => translate("config.wetworld.lightstreaks.name"), () => translate("config.wetworld.lightstreaks.tooltip"), 0f, 2f, 0.05f);
             configMenu.AddNumberOption(manifest, () => config().WetWorldLightStreakLength, value => config().WetWorldLightStreakLength = value,
                 () => translate("config.wetworld.lightstreaklength.name"), () => translate("config.wetworld.lightstreaklength.tooltip"), 0.3f, 3f, 0.05f);
+            configMenu.AddBoolOption(manifest, () => config().WetWorldCarriedLightStreaks, value => config().WetWorldCarriedLightStreaks = value,
+                () => translate("tuner.wetworldcarriedstreaks"), () => translate("help.wetworldcarriedstreaks"));
             configMenu.AddNumberOption(manifest, () => config().WetWorldLightStreakAngle, value => config().WetWorldLightStreakAngle = value,
                 () => translate("config.wetworld.lightstreakangle.name"), () => translate("config.wetworld.lightstreakangle.tooltip"), -60f, 60f, 1f);
             configMenu.AddNumberOption(manifest, () => config().WetWorldLightStreakGlow, value => config().WetWorldLightStreakGlow = value,
@@ -663,6 +667,10 @@ namespace SDVRadiance
                 0.1f, 1.5f, 0.05f);
             // Reach has been in the config file since 1.5.6 and in no menu, which is the same as
             // not existing for almost everybody who might want it.
+            configMenu.AddBoolOption(manifest, () => config().WaterReflectPlayer, value => config().WaterReflectPlayer = value,
+                () => translate("tuner.waterreflectplayer"), () => translate("help.waterreflectplayer"));
+            configMenu.AddNumberOption(manifest, () => config().WaterReflectTopEase, value => config().WaterReflectTopEase = value,
+                () => translate("tuner.waterreflecttopease"), () => translate("help.waterreflecttopease"), 0f, 0.4f, 0.05f);
             configMenu.AddNumberOption(manifest, () => config().WaterReflectReach, value => config().WaterReflectReach = value,
                 () => translate("config.water.reflectreach.name"), () => translate("config.water.reflectreach.tooltip"),
                 0.2f, 1f, 0.05f);
@@ -771,6 +779,13 @@ namespace SDVRadiance
             configMenu.AddNumberOption(manifest, () => config().WaterModernLipFade, value => config().WaterModernLipFade = value,
                 () => translate("config.water.modernlipfade.name"), () => translate("config.water.modernlipfade.tooltip"),
                 0f, 1.5f, 0.05f);
+            configMenu.AddBoolOption(manifest, () => config().WaterPathsAreWater, value =>
+                {
+                    config().WaterPathsAreWater = value;
+                    RenderPipeline.MaskEpoch++;
+                    RenderPipeline.MaskEpochReason = "water paths were switched";
+                },
+                () => translate("tuner.waterpaths"), () => translate("help.waterpaths"));
             configMenu.AddBoolOption(manifest, () => config().WaterEffectIndoors, value => config().WaterEffectIndoors = value,
                 () => translate("config.water.indoors.name"), () => translate("config.water.indoors.tooltip"));
             // --- Dynamic lighting (implemented) ---
@@ -804,6 +819,8 @@ namespace SDVRadiance
                 () => translate("config.lighting.floodstrength.name"), () => translate("config.lighting.floodstrength.tooltip"), 0f, 1f, 0.05f);
             configMenu.AddNumberOption(manifest, () => config().FloodColourBleed, value => config().FloodColourBleed = value,
                 () => translate("config.lighting.colourbleed.name"), () => translate("config.lighting.colourbleed.tooltip"), 0f, 1f, 0.05f);
+            configMenu.AddBoolOption(manifest, () => config().CarriedLightsLikeTheGame, value => config().CarriedLightsLikeTheGame = value,
+                () => translate("tuner.carriedlikegame"), () => translate("help.carriedlikegame"));
             configMenu.AddBoolOption(manifest, () => config().FloodCarriedLightsBounce, value => config().FloodCarriedLightsBounce = value,
                 () => translate("config.lighting.carriedbounce.name"), () => translate("config.lighting.carriedbounce.tooltip"));
             configMenu.AddNumberOption(manifest, () => config().FloodShadowStrength, value => config().FloodShadowStrength = value,
@@ -935,6 +952,8 @@ namespace SDVRadiance
             configMenu.AddNumberOption(manifest, () => config().WindowSheenStrength, value => config().WindowSheenStrength = value,
                 () => translate("config.lighting.windowsheen.name"),
                 () => translate("config.lighting.windowsheen.tooltip"), 0f, 2f, 0.05f);
+            configMenu.AddNumberOption(manifest, () => config().WindowSceneReachTiles, value => config().WindowSceneReachTiles = value,
+                () => translate("tuner.windowscenereach"), () => translate("help.windowscenereach"), 1f, 6f, 1f);
             configMenu.AddNumberOption(manifest, () => config().WindowSceneReflectionStrength, value => config().WindowSceneReflectionStrength = value,
                 () => translate("config.lighting.windowscene.name"),
                 () => translate("config.lighting.windowscene.tooltip"), 0f, 2f, 0.05f);
@@ -998,6 +1017,8 @@ namespace SDVRadiance
                 () => translate("config.shadows.sunseason.tooltip"), 0f, 1f, 0.05f);
             // Degrees here, a round dial in the mod's own menu: this config screen has no circle
             // to offer, and a number the player can type is better than a track with a seam in it.
+            configMenu.AddBoolOption(manifest, () => config().TreeShadowCrownTowardCamera, value => config().TreeShadowCrownTowardCamera = value,
+                () => translate("tuner.treeshadowcrown"), () => translate("help.treeshadowcrown"));
             configMenu.AddNumberOption(manifest, () => config().ShadowSunBearing, value => config().ShadowSunBearing = value,
                 () => translate("config.shadows.sunbearing.name"),
                 () => translate("config.shadows.sunbearing.tooltip"), 0f, 359f, 5f);
@@ -1056,6 +1077,8 @@ namespace SDVRadiance
                 () => translate("config.shadows.fences.name"), () => translate("config.shadows.fences.tooltip"));
             configMenu.AddNumberOption(manifest, () => config().ContactShadowStrength, value => config().ContactShadowStrength = value,
                 () => translate("config.shadows.contact.name"), () => translate("config.shadows.contact.tooltip"), 0f, 1f, 0.05f);
+            configMenu.AddNumberOption(manifest, () => config().ShadowPlayerFeetRaise, value => config().ShadowPlayerFeetRaise = value,
+                () => translate("tuner.shadowplayerfeetraise"), () => translate("help.shadowplayerfeetraise"), 0f, 8f, 1f);
             configMenu.AddNumberOption(manifest, () => config().ContactShadowPeopleStrength, value => config().ContactShadowPeopleStrength = value,
                 () => translate("config.shadows.contactpeople.name"), () => translate("config.shadows.contactpeople.tooltip"), 0f, 1f, 0.05f);
             configMenu.AddBoolOption(manifest, () => config().DirectionalShadowBuildings, value => config().DirectionalShadowBuildings = value,

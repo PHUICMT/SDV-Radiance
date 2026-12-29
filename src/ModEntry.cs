@@ -1120,6 +1120,7 @@ namespace SDVRadiance
             // Other mods may add their own labels for their own art, which is what makes the
             // labelling tool worth publishing: an author can paint their sheets and ship the result
             // without this mod having to bundle it. A pack may only paint art its own mod supplies.
+            LabelStore.IsPackInstalled = Helper.ModRegistry.IsLoaded;
             LabelStore.Instance = new LabelStore(
                 System.IO.Path.Combine(Helper.DirectoryPath, "labels"),
                 LabelPacks.Discover(Helper.DirectoryPath, Monitor), Monitor);
